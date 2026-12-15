@@ -181,7 +181,134 @@ function initSlider() {
     showSlide(0);
 }
 
+// Форма входа и регистрации. Проверка выполняется только в браузере.
+function initForm() {
+    const form = document.querySelector('.contact-form');
+    const email = document.querySelector('#login-email');
+    const password = document.querySelector('#login-password');
+    const submit = document.querySelector('.submit-button');
+    const title = document.querySelector('#login-title');
+    const message = document.querySelector('.modal-description');
+    const link = document.querySelector('.modal-bottom a');
+    let register = false;
+
+    submit.type = 'submit';
+    form.noValidate = true;
+    message.setAttribute('role', 'status');
+
+    function setMode(isRegister) {
+        register = isRegister;
+        form.reset();
+        title.textContent = register ? 'Создать аккаунт' : 'С возвращением!';
+        submit.textContent = register ? 'Зарегистрироваться' : 'Войти';
+        link.parentElement.firstChild.textContent = register ? 'Уже есть аккаунт? ' : 'Ещё нет аккаунта? ';
+        link.textContent = register ? 'Войти' : 'Зарегистрироваться';
+        message.textContent = 'Учебная форма. Используй тестовые данные.';
+        password.autocomplete = register ? 'new-password' : 'current-password';
+        email.focus();
+    }
+
+    link.addEventListener('click', (event) => {
+        event.preventDefault();
+        setMode(!register);
+    });
+
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!email.value) {
+            message.textContent = 'Введи электронную почту.';
+            email.focus();
+        } else if (!email.validity.valid || !email.value.split('@')[1].includes('.')) {
+            message.textContent = 'Проверь адрес почты, например student@example.com.';
+            email.focus();
+        } else if (password.value.trim().length < 6) {
+            message.textContent = 'Введи пароль длиной от 6 символов.';
+            password.focus();
+        } else {
+            message.textContent = 'Проверка пройдена. В учебной версии данные не отправляются.';
+            form.reset();
+        }
+    });
+    return setMode;
+}
+
+// Модальное окно в макете — div, поэтому используем готовый класс is-open.
+function initModal() {
+    const modal = document.querySelector('.modal');
+    const account = document.querySelector('.account-link');
+    const menuButton = document.querySelector('.menu-button');
+    const background = document.querySelectorAll('header, main, footer');
+    const setMode = initForm();
+    let previous;
+
+    function openModal(register) {
+        previous = document.activeElement;
+        modal.classList.add('is-open');
+        background.forEach(item => item.inert = true);
+        setMode(register);
+    }
+
+    function closeModal() {
+        modal.classList.remove('is-open');
+        background.forEach(item => item.inert = false);
+        document.querySelector('.contact-form').reset();
+        if (previous.offsetWidth) previous.focus();
+        else if (menuButton.offsetWidth) menuButton.focus();
+        else account.focus();
+    }
+
+    account.addEventListener('click', () => openModal(false));
+    modal.querySelectorAll('.modal-backdrop, .modal-close').forEach(button => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            closeModal();
+        });
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+    });
+
+    const firstStep = document.querySelector('.step-card');
+    makeButton(firstStep, 'Создать аккаунт', () => openModal(true));
+}
+
+// Карточки ведут к соответствующим разделам страницы.
+function initCards() {
+    const cards = document.querySelectorAll('.feature-card, .step-card:not(:first-child)');
+    const sections = ['directions', 'projects', 'process', 'directions', 'projects', 'features'];
+    cards.forEach((card, index) => {
+        const heading = card.querySelector('h3').textContent;
+        makeButton(card, heading, () => {
+            document.getElementById(sections[index]).scrollIntoView();
+        });
+    });
+}
+
+// Согласие с cookie
+function initCookies() {
+    const notice = document.querySelector('.cookie-notice');
+    const button = notice.querySelector('button');
+    try {
+        notice.hidden = localStorage.getItem('campusCookies') === 'yes';
+    } catch {
+        notice.hidden = false;
+    }
+    button.addEventListener('click', () => {
+        notice.hidden = true;
+        try {
+            localStorage.setItem('campusCookies', 'yes');
+        } catch {
+            // Если браузер запретил хранение, скрываем до перезагрузки.
+        }
+    });
+}
+
 initMenu();
 initTabs();
 initAccordion();
 initSlider();
+initModal();
+initCards();
+initCookies();
+
+document.querySelector('[data-js-status]').textContent = 'JavaScript подключён';
