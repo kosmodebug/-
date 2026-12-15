@@ -86,22 +86,52 @@ function initTabs() {
     });
     showTab(0);
 
-    // Выбор направления из выпадающего списка в шапке
-    const list = document.createElement('select');
-    list.setAttribute('aria-label', 'Выбрать направление обучения');
-    list.add(new Option('Направления', ''));
-    tabs.forEach((tab, index) => list.add(new Option(tab.textContent, index)));
-    document.querySelector('.nav a').after(list);
+    // На компьютере раскрываем направления под пунктом «Обучение».
+    const link = document.querySelector('.nav a[href="#directions"]');
     const mobile = window.matchMedia('(max-width: 760px)');
-    list.hidden = mobile.matches;
-    mobile.addEventListener('change', () => list.hidden = mobile.matches);
-    list.addEventListener('change', () => {
-        if (!list.value) return;
-        showTab(Number(list.value));
-        location.hash = 'directions';
-        first.parentElement.scrollIntoView();
-        list.selectedIndex = 0;
+    const group = document.createElement('div');
+    const list = document.createElement('div');
+    link.before(group);
+    group.append(link, list);
+
+    function setList(open) {
+        list.hidden = !open;
+        link.textContent = open ? 'Обучение ▴' : 'Обучение ▾';
+        link.setAttribute('aria-expanded', open);
+        if (mobile.matches) {
+            link.textContent = 'Обучение';
+            link.removeAttribute('aria-expanded');
+        }
+    }
+
+    tabs.forEach((tab, index) => {
+        const item = document.createElement('a');
+        item.href = '#directions';
+        item.textContent = tab.textContent;
+        item.addEventListener('click', () => {
+            showTab(index);
+            setList(false);
+            tab.focus({ preventScroll: true });
+        });
+        list.append(item, document.createElement('br'));
     });
+
+    link.addEventListener('click', (event) => {
+        if (mobile.matches) return;
+        event.preventDefault();
+        setList(list.hidden);
+    });
+    document.addEventListener('click', (event) => {
+        if (!list.hidden && !group.contains(event.target)) setList(false);
+    });
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !list.hidden) {
+            setList(false);
+            link.focus();
+        }
+    });
+    mobile.addEventListener('change', () => setList(false));
+    setList(false);
 }
 
 // Аккордеон
