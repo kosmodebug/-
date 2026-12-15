@@ -94,8 +94,24 @@ function initTabs() {
     link.before(group);
     group.append(link, list);
 
+    // Список поверх страницы не меняет высоту шапки.
+    group.style.position = 'relative';
+    link.style.cursor = 'pointer';
+    Object.assign(list.style, {
+        position: 'absolute', top: 'calc(100% + 10px)', left: '-16px',
+        zIndex: 10, width: '170px', padding: '6px',
+        background: 'white', borderRadius: '12px', color: 'var(--navy)',
+        boxShadow: '0 6px 24px #192f4c26, 0 0 0 1px #192f4c0d'
+    });
+
     function setList(open) {
         list.hidden = !open;
+        if (open && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            list.animate([
+                { opacity: 0, transform: 'translateY(-8px)' },
+                { opacity: 1, transform: 'translateY(0)' }
+            ], { duration: 160, easing: 'ease-out' });
+        }
         link.textContent = open ? 'Обучение ▴' : 'Обучение ▾';
         link.setAttribute('aria-expanded', open);
         if (mobile.matches) {
@@ -108,12 +124,17 @@ function initTabs() {
         const item = document.createElement('a');
         item.href = '#directions';
         item.textContent = tab.textContent;
+        Object.assign(item.style, {
+            display: 'block', padding: '9px 11px', borderRadius: '8px'
+        });
+        item.addEventListener('mouseenter', () => item.style.background = 'var(--bg)');
+        item.addEventListener('mouseleave', () => item.style.background = '');
         item.addEventListener('click', () => {
             showTab(index);
             setList(false);
             tab.focus({ preventScroll: true });
         });
-        list.append(item, document.createElement('br'));
+        list.append(item);
     });
 
     link.addEventListener('click', (event) => {
@@ -160,6 +181,7 @@ function initAccordion() {
 
 // В макете стрелки и точки сделаны через span. Добавляем управление с клавиатуры.
 function makeButton(element, label, action) {
+    element.style.cursor = 'pointer';
     element.tabIndex = 0;
     element.setAttribute('role', 'button');
     element.setAttribute('aria-label', label);
