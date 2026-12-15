@@ -92,6 +92,9 @@ function initTabs() {
     list.add(new Option('Направления', ''));
     tabs.forEach((tab, index) => list.add(new Option(tab.textContent, index)));
     document.querySelector('.nav a').after(list);
+    const mobile = window.matchMedia('(max-width: 760px)');
+    list.hidden = mobile.matches;
+    mobile.addEventListener('change', () => list.hidden = mobile.matches);
     list.addEventListener('change', () => {
         if (!list.value) return;
         showTab(Number(list.value));
@@ -101,5 +104,84 @@ function initTabs() {
     });
 }
 
+// Аккордеон
+function initAccordion() {
+    const questions = document.querySelectorAll('.faq-question');
+    const answers = document.querySelectorAll('.faq-answer');
+
+    function showAnswer(index) {
+        questions.forEach((question, i) => {
+            const open = i === index;
+            question.parentElement.classList.toggle('is-open', open);
+            question.setAttribute('aria-expanded', open);
+            question.lastElementChild.textContent = open ? '−' : '+';
+            answers[i].hidden = !open;
+        });
+    }
+
+    questions.forEach((question, index) => {
+        question.addEventListener('click', () => {
+            // При повторном клике закрываем все ответы.
+            showAnswer(answers[index].hidden ? index : -1);
+        });
+    });
+    showAnswer(0);
+}
+
+// В макете стрелки и точки сделаны через span. Добавляем управление с клавиатуры.
+function makeButton(element, label, action) {
+    element.tabIndex = 0;
+    element.setAttribute('role', 'button');
+    element.setAttribute('aria-label', label);
+    element.addEventListener('click', action);
+    element.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            element.click();
+        }
+    });
+}
+
+// Слайдер проектов
+function initSlider() {
+    const title = document.querySelector('.project-content h3');
+    const text = document.querySelector('.project-content p');
+    const counter = document.querySelector('.project-content .eyebrow');
+    const icon = document.querySelector('.project-art span');
+    const arrows = document.querySelectorAll('.slider-arrows span');
+    const dots = document.querySelectorAll('.slider-dots span');
+    const slides = [
+        [title.textContent, text.textContent, '✦'],
+        ['Собери портфолио', 'Покажи путь от первого эскиза до готовой работы. Расскажи, как ты выбирал идею.', '✎'],
+        ['Найди команду', 'Объединись с дизайнером, разработчиком или автором видео для совместного проекта.', '✧']
+    ];
+    let current = 0;
+
+    function showSlide(index) {
+        if (index < 0) index = slides.length - 1;
+        if (index >= slides.length) index = 0;
+        current = index;
+        title.textContent = slides[index][0];
+        text.textContent = slides[index][1];
+        icon.textContent = slides[index][2];
+        counter.textContent = 'ПРОЕКТЫ СТУДЕНТОВ · ' + (index + 1) + ' / ' + slides.length;
+
+        dots.forEach((dot, i) => {
+            dot.classList.toggle('is-active', i === index);
+            dot.setAttribute('aria-pressed', i === index);
+        });
+    }
+
+    title.setAttribute('aria-live', 'polite');
+    makeButton(arrows[0], 'Предыдущий проект', () => showSlide(current - 1));
+    makeButton(arrows[1], 'Следующий проект', () => showSlide(current + 1));
+    dots.forEach((dot, index) => {
+        makeButton(dot, 'Слайд ' + (index + 1), () => showSlide(index));
+    });
+    showSlide(0);
+}
+
 initMenu();
 initTabs();
+initAccordion();
+initSlider();
